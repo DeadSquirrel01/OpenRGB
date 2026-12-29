@@ -1,0 +1,44 @@
+name: Build OpenRGB Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          arch: 'win64_msvc2019_64'
+
+      - name: Build OpenRGB
+        run: |
+          qmake OpenRGB.pro CONFIG+=release
+          nmake
+        shell: cmd
+
+      - name: Package OpenRGB
+        run: |
+          mkdir OpenRGB_Windows
+          copy release\OpenRGB.exe OpenRGB_Windows\
+          windeployqt --no-translations OpenRGB_Windows\OpenRGB.exe
+        shell: cmd
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRGB-Windows-64bit
+          path: OpenRGB_Windows
